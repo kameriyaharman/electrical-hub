@@ -89,7 +89,7 @@ section{padding:60px 0}section h2{font-size:30px;margin:0 0 8px;text-align:cente
   function get() { try { return localStorage.getItem('eh_choice'); } catch (e) { return null; } }
   function set(v) { try { localStorage.setItem('eh_choice', v); } catch (e) {} }
   if (/android/i.test(navigator.userAgent)) {   // on Android, open the installed app (or the Play Store if not installed)
-    document.getElementById('chApp').href = 'intent://details?id=in.electricalhub.app#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=' + encodeURIComponent('<?= h($s['play']) ?>') + ';end';
+    document.getElementById('chApp').href = 'intent://details?id=in.electricalmarkethub.app#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=' + encodeURIComponent('<?= h($s['play']) ?>') + ';end';
   }
   // returning visitors who chose the browser go straight to the web app (add ?site to see the website)
   if (get() === 'web' && !/[?&]site/.test(location.search)) { location.replace('/app/'); return; }

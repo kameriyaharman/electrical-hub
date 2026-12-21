@@ -11,7 +11,7 @@ android {
     compileSdk 36
 
     defaultConfig {
-        applicationId "in.electricalhub.app"
+        applicationId "in.electricalmarkethub.app"
         minSdk 24
         targetSdk 36
         versionCode 13

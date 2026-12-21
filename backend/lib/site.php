@@ -10,7 +10,7 @@ function site_info() {
         'email' => setting('support_email'),
         'phone' => setting('support_phone'),
         'wa'    => setting('support_whatsapp'),
-        'play'  => 'https://play.google.com/store/apps/details?id=in.electricalhub.app',
+        'play'  => 'https://play.google.com/store/apps/details?id=in.electricalmarkethub.app',
     ];
     return $i;
 }
