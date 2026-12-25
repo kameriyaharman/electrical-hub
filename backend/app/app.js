@@ -433,10 +433,17 @@ async function screenHome() {
       (b.image ? '' : '<b>' + (i === 0 ? esc(b.title).replace(/in One Place/i, '<em>in One Place</em>') : esc(b.title)) + '</b>' + (b.subtitle ? '<small>' + esc(b.subtitle) + '</small>' : '') + '<span class="art">' + (i % 2 ? '💡' : '🔌') + '</span>') + '</div>').join('') + '</div>' +
       (banners.length > 1 ? '<div class="dots">' + banners.map((b, i) => '<i class="' + (i ? '' : 'on') + '"></i>').join('') + '</div>' : '');
     h += '<div class="sec"><h3>Categories</h3><a href="#/products">View all</a></div><div class="cats">' + d.categories.map(c => '<div class="cat" data-href="#/shops?category_id=' + c.id + '&cname=' + encodeURIComponent(c.name) + '"><div class="em">' + (c.image ? '<img src="' + esc(c.image) + '">' : esc(c.icon || emojiFor(c.name))) + '</div>' + esc(c.name) + '</div>').join('') + '</div>';
+    if (d.ticker && d.ticker.length) {   // Live Brand Ticker (admin → Brand Ticker): scrolls right-to-left, tap opens shops with that brand
+      const one = d.ticker.map(b => '<span class="tb" data-href="#/shops?' + qs({ brand_id: b.id, cname: b.name }) + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : '') + '<b>' + esc(b.name) + '</b></span>').join('<i>|</i>');
+      const reps = d.ticker.length < 4 ? 4 : 2;
+      h += '<div class="ticker"><span class="ar">«</span><div class="tview"><div class="ttrack" style="animation-duration:' + Math.max(12, d.ticker.length * 3.5 * reps / 2) + 's">' + Array(reps).fill(one + '<i>|</i>').join('') + '</div></div><span class="ar">»</span></div>';
+    }
     const rest = d.nearby;
     if (rest.length) h += '<div class="sec"><h3>' + (loc ? 'Shops near you' : 'Shops in your city') + '</h3><a href="#/shops">View all</a></div>' + rest.map(shopCard).join('');
     if (!rest.length) h += '<div class="empty"><div class="big">🏪</div>No shops listed in this city yet.<br><a href="#" id="chg2" style="color:var(--blue)">Change city</a></div>';
-    h += '<div class="own" data-href="#/owner">' + icon('store') + '<div><b>Own an electrical shop?</b><small>Get listed free & get customer calls</small></div></div>';
+    h += S.token && S.role === 'owner'
+      ? '<div class="own" data-href="#/owner">' + icon('store') + '<div><b>Back to my shop dashboard</b><small>Quote requests, offers, photos & timings</small></div></div>'
+      : '<div class="own" data-href="#/owner">' + icon('store') + '<div><b>Own an electrical shop?</b><small>Get listed free & get customer calls</small></div></div>';
     document.getElementById('body').innerHTML = h;
     const c2 = document.getElementById('chg2'); if (c2) c2.onclick = e => { e.preventDefault(); pickCity(); };
     startSlider(); startCatScroll();
@@ -696,9 +703,10 @@ async function screenAccount() {
     const nm = d.user.name || 'Add your name';
     const ini = (d.user.name || 'U').split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase();
     document.getElementById('ac').innerHTML = '<div class="prof"><div class="av">' + esc(ini) + '</div><div style="flex:1"><b style="font-size:16px;color:var(--navy)">' + esc(nm) + '</b><div class="muted">+91 ' + esc(d.user.mobile) + (d.user.city ? ' · ' + esc(d.user.city.name) : '') + '</div></div><button class="btn sm o" id="ed">Edit</button></div>' +
+      (d.has_shop ? '<div class="own" data-href="#/owner" style="margin:0 0 12px">' + icon('store') + '<div><b>My shop dashboard</b><small>Quote requests, offers, photos & timings</small></div></div>' : '') +
       '<div class="list">' + li('heart', 'Saved shops', d.counts.saved, '#/saved') + li('file', 'My quote requests', d.counts.quotes, '#/quotes') + li('star', 'My reviews', d.counts.reviews, '#/my-reviews') +
       li('bell', 'Notifications', d.counts.notifications ? d.counts.notifications + ' new' : '', '#/notifications') + li('pin', 'Change city', '', 'city') + li('user', 'Change PIN', '', 'chpin') +
-      (d.has_shop ? li('store', 'My shop dashboard', '', '#/owner') : li('store', 'List your shop (free)', '', '#/owner')) + li('help', 'Help & support', '', 'help') + li('file', 'Privacy policy', '', 'privacy') + li('logout', 'Logout', '', 'logout') +
+      (d.has_shop ? '' : li('store', 'List your shop (free)', '', '#/owner')) + li('help', 'Help & support', '', 'help') + li('file', 'Privacy policy', '', 'privacy') + li('logout', 'Logout', '', 'logout') +
       li('x', 'Delete my account', '', 'delacc') + '</div>' +
       (d.has_shop ? '' : '<div class="own" data-href="#/owner">' + icon('store') + '<div><b>Own an electrical shop?</b><small>Get listed free & get customer calls</small></div></div>') +
       '<p class="muted" style="text-align:center">Electrical Market Hub v1.11</p>';

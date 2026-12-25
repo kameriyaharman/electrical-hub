@@ -55,6 +55,19 @@ function migrate($pdo) {
         $st = $pdo->prepare("UPDATE cities SET lat = ?, lng = ? WHERE LOWER(name) = LOWER(?) AND (lat IS NULL OR ABS(lat - ?) > 1.5 OR ABS(lng - ?) > 1.5)");
         $st->execute([$la, $lo, $cn, $la, $lo]);
     }
+    // Live Brand Ticker on the app home screen (admin-run brand promotion with expiry + city targeting)
+    $pdo->exec("CREATE TABLE IF NOT EXISTS brand_promos (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        brand_id INT NOT NULL,
+        city_id INT NULL,
+        start_date DATE NULL,
+        end_date DATE NULL,
+        sort INT NOT NULL DEFAULT 0,
+        active TINYINT(1) NOT NULL DEFAULT 1,
+        note VARCHAR(190) NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        KEY (brand_id), KEY (city_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     // client's support contacts (replace the old placeholder values once; later edits in admin are kept)
     $pdo->exec("UPDATE settings SET v = 'electricmarkethub@gmail.com' WHERE k = 'support_email' AND v = 'support@electricalhub.in'");
     $pdo->exec("UPDATE settings SET v = '9043561113' WHERE k IN ('support_phone', 'support_whatsapp') AND v = '9220892667'");

@@ -375,7 +375,12 @@ try {
         [$nearby] = shops_query(['city_id' => $city, 'lat' => $lat, 'lng' => $lng, 'limit' => 20]);
         out(['ok' => true, 'banners' => $banners,
             'categories' => with_urls(all("SELECT id, name, icon, image FROM categories WHERE active = 1 AND parent_id IS NULL ORDER BY sort"), 'image'),
-            'featured' => $featured, 'nearby' => $nearby]);
+            'featured' => $featured, 'nearby' => $nearby,
+            // brands paid to scroll in the home ticker: all-India ones + this city's, within their dates
+            'ticker' => with_urls(all("SELECT b.id, b.name, b.logo FROM brand_promos p JOIN brands b ON b.id = p.brand_id
+                WHERE p.active = 1 AND b.active = 1 AND (p.city_id IS NULL OR p.city_id = ?)
+                AND (p.start_date IS NULL OR p.start_date <= CURDATE()) AND (p.end_date IS NULL OR p.end_date >= CURDATE())
+                GROUP BY b.id, b.name, b.logo ORDER BY MIN(p.sort), MIN(p.id)", [$city]), 'logo')]);
 
     case 'shops':
         $opts = ['city_id' => in('city_id'), 'lat' => in('lat'), 'lng' => in('lng'), 'q' => trim((string)in('q', '')),

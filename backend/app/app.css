@@ -199,3 +199,14 @@ textarea.inp{min-height:84px;resize:vertical}
 .sugg .si svg{width:18px;height:18px;flex:none;margin-top:2px;color:var(--orange,#F57C00)}
 .sugg .si small{display:block;color:#777;font-size:12px;margin-top:2px}
 .sugg .si.muted{color:#888;cursor:default}
+/* Live Brand Ticker (home, under categories) */
+.ticker{display:flex;align-items:center;gap:6px;background:var(--orange,#F26A0B);border-radius:14px;padding:8px 10px;margin:14px 0 4px;color:#fff;overflow:hidden}
+.ticker .ar{font-weight:800;font-size:18px;flex:none;opacity:.9}
+.ticker .tview{flex:1;overflow:hidden;background:#fff;border-radius:10px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.ticker .ttrack{display:inline-flex;align-items:center;white-space:nowrap;animation:tick linear infinite;padding:6px 0}
+.ticker .ttrack:active,.ticker .ttrack:hover{animation-play-state:paused}
+.ticker .tb{display:inline-flex;align-items:center;gap:6px;padding:2px 12px;cursor:pointer}
+.ticker .tb img{height:22px;max-width:70px;object-fit:contain}
+.ticker .tb b{color:#C2410C;font-size:15px;font-weight:800;letter-spacing:.3px;text-transform:uppercase}
+.ticker .ttrack i{color:#E5D5C8;font-style:normal}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
