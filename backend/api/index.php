@@ -165,7 +165,24 @@ function notif_where($u) {
 /** Turn stored upload paths into full URLs for a list of rows. */
 function with_urls($rows, $field) { foreach ($rows as &$r) $r[$field] = upload_url($r[$field]); return $rows; }
 
-function my_shop($u) { return one("SELECT s.*, c.name AS city_name FROM shops s LEFT JOIN cities c ON c.id = s.city_id WHERE s.owner_user_id = ? ORDER BY s.id LIMIT 1", [$u['id']]); }
+function my_shop($u) {
+    $s = one("SELECT s.*, c.name AS city_name FROM shops s LEFT JOIN cities c ON c.id = s.city_id WHERE s.owner_user_id = ? ORDER BY s.id LIMIT 1", [$u['id']]);
+    if ($s || empty($u['mobile'])) return $s;
+    // shop added by admin (or before accounts existed) with this owner's mobile → link it to this account
+    $s = one("SELECT s.id FROM shops s WHERE s.owner_user_id IS NULL AND (s.mobile = ? OR s.whatsapp = ?) ORDER BY s.status = 'verified' DESC, s.id LIMIT 1", [$u['mobile'], $u['mobile']]);
+    if (!$s) return null;
+    q("UPDATE shops SET owner_user_id = ? WHERE id = ? AND owner_user_id IS NULL", [$u['id'], $s['id']]);
+    if ($u['role'] !== 'owner') q("UPDATE users SET role = 'owner' WHERE id = ?", [$u['id']]);
+    return one("SELECT s.*, c.name AS city_name FROM shops s LEFT JOIN cities c ON c.id = s.city_id WHERE s.id = ?", [$s['id']]);
+}
+
+/** Account that runs a shop: its linked owner, or a user registered with the shop's mobile. */
+function shop_owner_id($shopId) {
+    $s = one("SELECT owner_user_id, mobile, whatsapp FROM shops WHERE id = ?", [$shopId]);
+    if (!$s) return 0;
+    if ($s['owner_user_id']) return (int)$s['owner_user_id'];
+    return (int)val("SELECT id FROM users WHERE mobile IN (?, ?) ORDER BY role = 'owner' DESC, id LIMIT 1", [$s['mobile'], $s['whatsapp'] ?: $s['mobile']]);
+}
 
 function shop_full($s, $u = null) {
     $card = shop_card($s);
@@ -429,7 +446,12 @@ try {
             $shopIds = array_column(all("SELECT s.id FROM shops s WHERE s.status = 'verified' AND s.city_id = ? ORDER BY $order LIMIT $count", [$city]), 'id');
         }
         if (in('include_shop') && !in_array((int)in('include_shop'), $shopIds)) $shopIds[] = (int)in('include_shop');
-        foreach ($shopIds as $sid) q("INSERT IGNORE INTO quote_recipients (quote_id, shop_id) VALUES (?, ?)", [$qid, $sid]);
+        $snippet = mb_substr(preg_replace('/\s+/', ' ', $items ?: 'See the attached list'), 0, 90);
+        foreach ($shopIds as $sid) {
+            q("INSERT IGNORE INTO quote_recipients (quote_id, shop_id) VALUES (?, ?)", [$qid, $sid]);
+            // tell the shop owner (bell in the app + phone notification)
+            if ($oid = shop_owner_id($sid)) q("INSERT INTO notifications (user_id, title, body) VALUES (?,?,?)", [$oid, 'New quote request QR-' . (2000 + $qid), $snippet . ' — tap to send your price']);
+        }
         out(['ok' => true, 'quote_id' => $qid, 'sent_to' => count($shopIds)]);
 
     case 'quotes':

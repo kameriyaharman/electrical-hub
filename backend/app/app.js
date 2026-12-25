@@ -219,7 +219,7 @@ new MutationObserver(() => { if (BIND_PENDING) return; BIND_PENDING = true; Prom
 // Lightweight remote log (errors + screen changes) so problems on real phones show up in the server logs
 function rlog(type, msg) {
   try {
-    const body = JSON.stringify({ type, msg: String(msg).slice(0, 300), hash: location.hash, app: NATIVE ? 'android' : 'web', v: '1.13' });
+    const body = JSON.stringify({ type, msg: String(msg).slice(0, 300), hash: location.hash, app: NATIVE ? 'android' : 'web', v: '1.14' });
     if (navigator.sendBeacon) navigator.sendBeacon(API + '?r=log', new Blob([body], { type: 'text/plain' }));
     else fetch(API + '?r=log', { method: 'POST', body }).catch(() => {});
   } catch (e) {}
@@ -763,8 +763,8 @@ async function screenNotifications() {
   if (needLogin()) return;
   render('<div class="scr">' + hd('Notifications') + '<div class="wrap" id="nl">' + loading() + '</div></div>' + bottomNav('Account'));
   const d = await api('notifications').catch(() => ({ notifications: [] }));
-  document.getElementById('nl').innerHTML = d.notifications.length ? d.notifications.map(n => '<div class="card" style="margin-bottom:10px;' + (n.is_read ? '' : 'border-left:4px solid var(--yellow)') + '"' + (n.shop_id ? ' data-shop="' + n.shop_id + '"' : '') + '>' +
-    (n.image ? '<img src="' + esc(n.image) + '" style="width:100%;border-radius:10px;margin-bottom:8px">' : '') + '<b>' + esc(n.title) + '</b><div>' + esc(n.body || '') + '</div><div class="muted">' + esc(n.date) + (n.shop_id ? ' · Tap to open shop ›' : '') + '</div></div>').join('') : '<div class="empty"><div class="big">🔔</div>No notifications</div>';
+  document.getElementById('nl').innerHTML = d.notifications.length ? d.notifications.map(n => '<div class="card" style="margin-bottom:10px;' + (n.is_read ? '' : 'border-left:4px solid var(--yellow)') + '"' + (n.shop_id ? ' data-shop="' + n.shop_id + '"' : /^New quote request/.test(n.title) ? ' data-href="#/owner/quotes"' : /^New price for/.test(n.title) ? ' data-href="#/quotes"' : '') + '>' +
+    (n.image ? '<img src="' + esc(n.image) + '" style="width:100%;border-radius:10px;margin-bottom:8px">' : '') + '<b>' + esc(n.title) + '</b><div>' + esc(n.body || '') + '</div><div class="muted">' + esc(n.date) + (n.shop_id ? ' · Tap to open shop ›' : /^New (quote request|price for)/.test(n.title) ? ' · Tap to open ›' : '') + '</div></div>').join('') : '<div class="empty"><div class="big">🔔</div>No notifications</div>';
   syncNative();
 }
 
