@@ -68,6 +68,21 @@ function migrate($pdo) {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         KEY (brand_id), KEY (city_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    // Business Leads: public requirement board (anyone posts what they need, sellers call / WhatsApp them)
+    $pdo->exec("CREATE TABLE IF NOT EXISTS leads (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        name VARCHAR(100) NULL,
+        role VARCHAR(30) NOT NULL DEFAULT 'Customer',
+        city_id INT NULL,
+        requirement VARCHAR(400) NOT NULL,
+        quantity VARCHAR(60) NULL,
+        status VARCHAR(10) NOT NULL DEFAULT 'open',
+        contacts INT NOT NULL DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        closed_at DATETIME NULL,
+        KEY (status, created_at), KEY (city_id), KEY (user_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     // client's support contacts (replace the old placeholder values once; later edits in admin are kept)
     $pdo->exec("UPDATE settings SET v = 'electricmarkethub@gmail.com' WHERE k = 'support_email' AND v = 'support@electricalhub.in'");
     $pdo->exec("UPDATE settings SET v = '9043561113' WHERE k IN ('support_phone', 'support_whatsapp') AND v = '9220892667'");

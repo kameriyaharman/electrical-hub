@@ -210,3 +210,25 @@ textarea.inp{min-height:84px;resize:vertical}
 .ticker .tb b{color:#C2410C;font-size:15px;font-weight:800;letter-spacing:.3px;text-transform:uppercase}
 .ticker .ttrack i{color:#E5D5C8;font-style:normal}
 @keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+/* Business Leads */
+.leadsbtn{display:flex;align-items:center;gap:6px;margin-right:10px;border:1.5px solid #FFB067;background:linear-gradient(135deg,#FF7A00,#E85D04);color:#fff;border-radius:14px;padding:6px 10px 6px 8px;font:700 12px/1.1 inherit;text-align:left;cursor:pointer;position:relative;box-shadow:0 0 0 0 rgba(255,122,0,.6);animation:lpulse 2s infinite}
+.leadsbtn svg{width:20px;height:20px;flex:none}
+.leadsbtn em{position:absolute;right:-6px;bottom:-7px;background:#FFE600;color:#000;font:800 9px/1 inherit;font-style:normal;border-radius:6px;padding:3px 5px}
+@keyframes lpulse{0%{box-shadow:0 0 0 0 rgba(255,122,0,.55)}70%{box-shadow:0 0 0 10px rgba(255,122,0,0)}100%{box-shadow:0 0 0 0 rgba(255,122,0,0)}}
+.lead{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.lead .lh{display:flex;align-items:center;gap:10px}
+.lead .lav{width:40px;height:40px;border-radius:50%;background:#F1EEEA;display:flex;align-items:center;justify-content:center;flex:none}
+.lead .lav svg{width:20px;height:20px}
+.lead .lh b{display:block;font-size:15px}.lead .lh small{color:var(--mute);font-size:12px}
+.lead .lst{font-size:12px;font-weight:700;border-radius:20px;padding:4px 10px;background:#EEE;color:#777}
+.lead .lst.on{background:#E3F6EA;color:#0E7B3C}
+.lead .lreq{font-weight:700;font-size:16px;margin:10px 0 2px;line-height:1.35}
+.lead .lbtns{display:flex;gap:10px;margin-top:10px}.lead .lbtns .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px}
+.lead .lbtns .btn.o{color:var(--blue);border-color:#F3D2B8}
+.lead .lbtns svg{width:18px;height:18px}
+.home-hd .brand{white-space:nowrap;font-size:16px}
+.leadsbtn{padding:5px 9px 5px 7px;margin-right:12px;font-size:11px}
+.leadsbtn svg{width:17px;height:17px}
+.leadsbtn em{top:-8px;right:-8px;bottom:auto}
+.leadsbtn{font-weight:700;font-family:inherit;line-height:1.15}
+.leadsbtn em{top:auto;bottom:-9px;right:-6px;font-size:9px;font-weight:800;font-family:inherit;padding:2px 5px}

@@ -219,7 +219,7 @@ new MutationObserver(() => { if (BIND_PENDING) return; BIND_PENDING = true; Prom
 // Lightweight remote log (errors + screen changes) so problems on real phones show up in the server logs
 function rlog(type, msg) {
   try {
-    const body = JSON.stringify({ type, msg: String(msg).slice(0, 300), hash: location.hash, app: NATIVE ? 'android' : 'web', v: '1.14' });
+    const body = JSON.stringify({ type, msg: String(msg).slice(0, 300), hash: location.hash, app: NATIVE ? 'android' : 'web', v: '1.15' });
     if (navigator.sendBeacon) navigator.sendBeacon(API + '?r=log', new Blob([body], { type: 'text/plain' }));
     else fetch(API + '?r=log', { method: 'POST', body }).catch(() => {});
   } catch (e) {}
@@ -414,6 +414,7 @@ function needLogin(msg) {
 async function screenHome() {
   const cname = S.city ? S.city.name + (S.city.state ? ', ' + S.city.state : '') : 'Choose city';
   render('<div class="scr"><div class="home-hd"><div class="row"><div class="brand"><span class="bolt">' + BOLT + '</span>Electrical Market <b>Hub</b></div><span style="flex:1"></span>' +
+    '<button class="leadsbtn" data-href="#/leads">' + icon('file') + '<span>Business<br>Leads</span><em>Click</em></button>' +
     '<button data-href="#/notifications" style="border:0;background:none;color:#fff;display:flex;cursor:pointer">' + icon('bell') + '</button></div>' +
     '<button class="city" id="city">' + icon('pin') + esc(cname) + ' ▾</button>' +
     '<form class="srch" id="sf">' + icon('search') + '<input id="q" placeholder="Search shops, products, brands..." enterkeyhint="search"></form></div>' +
@@ -576,7 +577,7 @@ async function screenShop(id) {
   const thumbs = s.photos.slice(0, 3).map((p, i) => '<div data-ph="' + i + '" style="background-image:url(\'' + esc(p.url) + '\')"></div>').join('') + (s.photos.length > 3 ? '<div class="more" data-ph="3">+' + (s.photos.length - 3) + '</div>' : '');
   render('<div class="scr nonav"><div class="gal"><div class="sl">' + photos.map(p => '<div style="background-image:url(\'' + esc(p.url) + '\')"></div>').join('') + '</div>' +
     '<div class="tb"><button data-act="back">' + icon('back') + '</button><button class="sv ' + (s.saved ? 'on' : '') + '" id="save">' + icon('heart') + '</button></div>' +
-    (s.photos.length ? '<div class="live"><i></i>LIVE PHOTOS · updated ' + esc(s.photos_updated) + '</div>' : '') + '</div>' +
+    (s.photos.length ? '<div class="live"><i></i>SHOP PHOTOS · updated ' + esc(s.photos_updated) + '</div>' : '') + '</div>' +
     '<div class="sp"><h2>' + esc(s.name) + (s.verified ? icon('vcheck') : '') + '</h2><div class="muted" style="margin:3px 0 8px">' + esc(s.address || s.area) + dist + '</div>' +
     '<div class="tags"><span class="t rt">' + (s.rating ? s.rating.toFixed(1) : 'New') + ' ★</span><span class="muted">(' + s.review_count + ' reviews)</span>' + (s.open ? '<span class="t op">Open</span><span class="muted">till ' + esc(s.close_time) + '</span>' : '<span class="t cl">Closed</span><span class="muted">opens ' + esc(s.open_time) + '</span>') + '' + '</div>' +
     '<div class="acts"><button id="a1"><span class="cb call">' + icon('phone') + '</span>Call</button><button id="a2"><span class="cb wa">' + icon('wa') + '</span>WhatsApp</button><button id="a3"><span class="cb dir">' + icon('nav') + '</span>Directions</button><button id="a4"><span class="cb sh">' + icon('share') + '</span>Share</button></div></div>' +
@@ -645,12 +646,15 @@ async function screenQuote(p) {
     '<label class="l" style="margin-top:0">What do you need?</label><textarea class="inp" id="items" placeholder="Wire 1.5 sq mm 5 coils, MCB 32A × 4, LED panel 12W × 20"></textarea>' +
     '<label class="l">Or upload your list</label><label class="inp" style="display:flex;align-items:center;justify-content:center;gap:8px;border-style:dashed;color:var(--mute);cursor:pointer" id="ul">' + icon('camera') + '<span id="fn">Photo / PDF of material list</span><input type="file" id="file" accept="image/*,application/pdf" hidden></label>' +
     '<label class="l">Delivery area</label><input class="inp" id="area" value="' + esc(S.city ? S.city.name : '') + '">' +
-    '<label class="l">Send to</label><div class="chips wrapc"><button class="chip on" id="cnt">5 nearest shops</button><button class="chip on" id="vo">Only verified</button></div>' +
+    '<label class="l">Send to how many nearby shops?</label><div class="chips wrapc" id="cnts">' + [[3, '3 shops'], [5, '5 shops'], [10, '10 shops'], [20, 'All shops in city']].map(([n, t]) => '<button class="chip' + (n === 5 ? ' on' : '') + '" data-n="' + n + '">' + t + '</button>').join('') + '</div>' +
+    '<div class="chips wrapc" style="margin-top:8px"><button class="chip on" id="vo">✓ Only verified shops</button></div>' +
+    '<p class="muted" id="sendto" style="margin:10px 0 0">Your requirement goes to the 5 nearest verified shops. They reply with their price here.</p>' +
     (p.shop ? '<p class="muted">Includes the shop you were viewing.</p>' : '') +
     '<div id="recent"></div></div><div class="foot"><button class="btn" id="send">Send requirement</button></div></div>');
   document.getElementById('file').onchange = e => { file = e.target.files[0] || null; document.getElementById('fn').textContent = file ? '📎 ' + file.name : 'Photo / PDF of material list'; };
-  document.getElementById('cnt').onclick = e => { count = count === 5 ? 10 : count === 10 ? 3 : 5; e.currentTarget.textContent = count + ' nearest shops'; };
-  document.getElementById('vo').onclick = e => { verified = !verified; e.currentTarget.classList.toggle('on', verified); };
+  const sendTo = () => { document.getElementById('sendto').textContent = 'Your requirement goes to ' + (count >= 20 ? 'all' : 'the ' + count + ' nearest') + (verified ? ' verified' : '') + ' shops' + (count >= 20 ? ' in your city' : '') + '. They reply with their price here.'; };
+  document.querySelectorAll('#cnts [data-n]').forEach(c => c.onclick = () => { count = +c.dataset.n; document.querySelectorAll('#cnts .chip').forEach(x => x.classList.toggle('on', x === c)); sendTo(); });
+  document.getElementById('vo').onclick = e => { verified = !verified; e.currentTarget.classList.toggle('on', verified); e.currentTarget.textContent = (verified ? '✓ ' : '') + 'Only verified shops'; sendTo(); };
   getLocation();
   try {
     const qd = await api('quotes');
@@ -687,6 +691,60 @@ async function screenQuotes() {
   render('<div class="scr">' + hd('My quote requests') + '<div class="wrap" id="ql">' + loading() + '</div></div>' + bottomNav('Account'));
   const d = await api('quotes').catch(e => ({ quotes: [] }));
   document.getElementById('ql').innerHTML = (d.quotes.length ? d.quotes.map(q => '<div class="card" style="margin-bottom:10px" data-href="#/quote/' + q.id + '"><div style="display:flex;justify-content:space-between"><b>' + esc(q.code) + '</b><span class="muted">' + esc(q.date) + '</span></div><div class="muted">' + esc(q.items.slice(0, 80)) + '</div><div style="margin-top:6px;color:var(--blue);font-weight:500">' + q.replies + ' of ' + q.sent_to + ' shops replied ›</div></div>').join('') : '<div class="empty"><div class="big">📝</div>No requests yet</div>') + '<button class="btn blk" data-href="#/quote">+ New requirement</button>';
+}
+
+// ---------- Business Leads: public requirement board ----------
+async function screenLeads(p) {
+  const scope = p.scope || 'city', mine = p.mine === '1';
+  const tab = (k, t, on) => '<button class="chip' + (on ? ' on' : '') + '" data-href="#/leads?' + k + '">' + t + '</button>';
+  render('<div class="scr">' + hd('Business Leads') + '<div class="wrap">' +
+    '<button class="btn blk" id="post" style="font-size:17px;padding:15px">📝 Post your requirement</button>' +
+    '<p class="muted" style="margin:8px 2px 12px;font-size:13px">Need wires, lights, MCBs…? Post it — shops and dealers call or WhatsApp you with their best price.</p>' +
+    '<div class="chips wrapc" style="margin-bottom:12px">' + tab('scope=city', '📍 ' + esc(S.city ? S.city.name : 'My city'), !mine && scope === 'city') + tab('scope=all', 'All India', !mine && scope === 'all') + (S.token ? tab('mine=1', 'My posts', mine) : '') + '</div>' +
+    '<div id="ll">' + loading() + '</div></div></div>' + bottomNav('Home'));
+  document.getElementById('post').onclick = postLeadSheet;
+  let d;
+  try { d = await api('leads', { params: { scope, city_id: cityId(), mine: mine ? 1 : '' } }); } catch (e) { document.getElementById('ll').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; return; }
+  const box = document.getElementById('ll');
+  if (!d.leads.length) { box.innerHTML = '<div class="empty"><div class="big">📋</div>' + (mine ? 'You have not posted anything yet.' : 'No inquiries ' + (scope === 'all' ? 'yet' : 'in ' + esc(S.city ? S.city.name : 'your city') + ' yet') + '.<br>Be the first — post what you need.') + '</div>'; return; }
+  box.innerHTML = d.leads.map((l, i) => '<div class="lead">' +
+    '<div class="lh"><div class="lav">' + icon('user') + '</div><div style="flex:1;min-width:0"><b>' + esc(l.name) + '</b><small>' + esc(l.role) + (l.city ? ' · ' + esc(l.city) : '') + ' · ' + esc(l.ago) + '</small></div>' +
+    '<span class="lst ' + (l.status === 'open' ? 'on' : '') + '">' + (l.status === 'open' ? 'Open' : 'Closed') + '</span></div>' +
+    '<div class="lreq">' + esc(l.requirement) + (l.quantity ? ' <span class="muted">— ' + esc(l.quantity) + '</span>' : '') + '</div>' +
+    (l.mine ? '<div class="muted" style="font-size:13px;margin-top:6px">' + (l.contacts ? l.contacts + ' seller' + (l.contacts > 1 ? 's' : '') + ' contacted you' : 'Sellers will call / WhatsApp you') + '</div>' + (l.status === 'open' ? '<button class="btn o sm" data-close="' + l.id + '" style="margin-top:8px">Mark as done</button>' : '')
+      : l.status === 'open' ? '<div class="lbtns"><button class="btn o" data-call="' + i + '">' + icon('phone') + ' Call</button><button class="btn wa" data-wa="' + i + '">' + icon('wa') + ' WhatsApp</button></div>' : '') +
+    '</div>').join('');
+  const contact = (l, how) => {
+    if (!S.token || !l.mobile) { toast('Login to contact buyers'); return needLogin('Login to contact buyers'); }
+    api('leads/contact', { body: { id: l.id } }).catch(() => {});
+    if (how === 'call') openExt('tel:+91' + l.mobile);
+    else openExt('https://wa.me/91' + l.mobile + '?text=' + encodeURIComponent('Hi ' + l.name + ', I saw your requirement on Electrical Market Hub: "' + l.requirement + '". '));
+  };
+  box.querySelectorAll('[data-call]').forEach(b => b.onclick = () => contact(d.leads[b.dataset.call], 'call'));
+  box.querySelectorAll('[data-wa]').forEach(b => b.onclick = () => contact(d.leads[b.dataset.wa], 'wa'));
+  box.querySelectorAll('[data-close]').forEach(b => b.onclick = async () => { await api('leads/close', { body: { id: b.dataset.close } }).catch(e => toast(e.message)); toast('Marked as done'); route(); });
+}
+function postLeadSheet() {
+  if (needLogin('Login to post your requirement')) return;
+  const roles = ['Customer', 'Electrician', 'Contractor', 'Shop Owner', 'Builder', 'Manufacturer'];
+  const def = S.role === 'owner' ? 'Shop Owner' : 'Customer';
+  const box = sheet('<h3>Post your requirement</h3>' +
+    '<label class="l" style="margin-top:0">What do you need?</label><textarea class="inp" id="lr" placeholder="e.g. 500 LED bulbs 9W, 2.5 sq.mm copper wire – 10 coils"></textarea>' +
+    '<label class="l">Quantity (optional)</label><input class="inp" id="lq" placeholder="e.g. 10 coils, 500 pcs">' +
+    '<label class="l">Your name</label><input class="inp" id="ln" value="' + esc((S.user && S.user.name) || '') + '" placeholder="Name shown to sellers">' +
+    '<label class="l">You are</label><div class="chips wrapc" id="lroles">' + roles.map(r => '<button class="chip' + (r === def ? ' on' : '') + '" data-r="' + r + '">' + r + '</button>').join('') + '</div>' +
+    '<p class="muted" style="font-size:12px;margin:10px 0">Shown in ' + esc(S.city ? S.city.name : 'your city') + '. Your mobile number is shared with sellers so they can call you.</p>' +
+    '<button class="btn blk" id="lgo">Post requirement</button>');
+  let role = def;
+  box.querySelectorAll('[data-r]').forEach(c => c.onclick = () => { role = c.dataset.r; box.querySelectorAll('#lroles .chip').forEach(x => x.classList.toggle('on', x === c)); });
+  box.querySelector('#lgo').onclick = async () => {
+    const b = box.querySelector('#lgo'); b.disabled = true; b.textContent = 'Posting…';
+    try {
+      await api('leads/create', { body: { requirement: box.querySelector('#lr').value, quantity: box.querySelector('#lq').value, name: box.querySelector('#ln').value, role, city_id: cityId() } });
+      closeSheet(); toast('Posted! Sellers near you can now see it.');
+      go('#/leads?mine=1', true);
+    } catch (e) { toast(e.message); b.disabled = false; b.textContent = 'Post requirement'; }
+  };
 }
 
 // ---------- Account ----------
@@ -803,7 +861,7 @@ async function screenOwner() {
     '<div class="stat" data-href="#/owner/quotes"><small>Quote requests</small><b>' + st.quotes + '</b><em>' + st.new_quotes + ' new</em></div></div>' +
     (q ? '<div class="wrap"><div class="card"><b style="color:var(--navy)">New quote request</b><div class="muted">' + esc(q.items.replace(/\n/g, ', ').slice(0, 70)) + ' · ' + esc(q.area || '') + '</div>' +
       '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" style="flex:1" id="sp">Send price</button><button class="btn sm wa" style="flex:1" id="sw">WhatsApp</button></div></div></div>' : '<div style="height:14px"></div>') +
-    '<div class="menu">' + li('camera', 'Update live photos', st.photos, '#/owner/photos') + li('tag', 'Post an offer', '', '#/owner/offers') + li('grid', 'Products & brands', '', '#/owner/edit?step=3') +
+    '<div class="menu">' + li('camera', 'Shop photos', st.photos, '#/owner/photos') + li('tag', 'Post an offer', '', '#/owner/offers') + li('grid', 'Products & brands', '', '#/owner/edit?step=3') +
     li('clock', 'Shop timings', '', '#/owner/edit?step=4') + li('store', 'Shop details & location', '', '#/owner/edit?step=2') + li('star', 'Reviews (' + st.reviews + ')', '', '#/owner/reviews') + li('file', 'All quote requests', '', '#/owner/quotes') +
     li('search', 'Browse as customer', '', '#/home') + '</div></div>');
   bindAccount();
@@ -942,7 +1000,7 @@ async function screenOwnerEdit(p) {
   };
 }
 
-// ----- Shop photos: live camera (GPS + time stamp) or from gallery -----
+// ----- Shop photos: normal photos from the camera or the gallery -----
 const REQUIRED = ['Shop front', 'Inside view', 'Product shelves', 'Billing counter'];
 async function screenOwnerPhotos() {
   if (needLogin()) return;
@@ -952,25 +1010,22 @@ async function screenOwnerPhotos() {
   const ph = OWNER.photos;
   const have = new Set(ph.map(x => x.label));
   const next = REQUIRED.find(r => !have.has(r)) || 'More';
-  render('<div class="scr nonav">' + hd('Shop photos') + '<div class="wrap"><div class="note">📸 Take a live photo at the shop (GPS & time stamp added — customers trust these more) or pick photos from your gallery. Up to 10 photos.</div>' +
+  render('<div class="scr nonav">' + hd('Shop photos') + '<div class="wrap"><div class="note">📸 Add clear photos of your shop — take one with the camera or pick from your gallery. Up to 10 photos.</div>' +
     '<div class="pgrid">' + ph.map(x => '<div class="p" style="background-image:url(\'' + esc(x.url) + '\')"><span>' + esc(x.label || '') + ' · ' + esc(x.taken_at) + '</span><button data-del="' + x.id + '">×</button></div>').join('') +
-    (ph.length < 10 ? '<label class="p take">' + icon('camera') + 'Take photo<small class="muted" style="font-weight:400">' + esc(next) + ' · ' + ph.length + '/10</small><input type="file" id="cam" accept="image/*" capture="environment" hidden></label>' +
+    (ph.length < 10 ? '<label class="p take">' + icon('camera') + 'Camera<small class="muted" style="font-weight:400">' + esc(next) + ' · ' + ph.length + '/10</small><input type="file" id="cam" accept="image/*" capture="environment" hidden></label>' +
       '<label class="p take">' + icon('upload') + 'From gallery<small class="muted" style="font-weight:400">choose photos</small><input type="file" id="gal" accept="image/*" multiple hidden></label>' : '') + '</div>' +
     (ph.length >= 10 ? '<p class="muted">10/10 photos — delete an old photo to add a new one.</p>' : '') +
     '<div class="h5">Required</div><div class="req">' + REQUIRED.map(r => '<div class="' + (have.has(r) ? 'done' : '') + '">' + icon('check') + r + '</div>').join('') + '</div></div>' +
     '<div class="foot"><button class="btn" id="sub">' + (OWNER.status === 'verified' ? 'Done' : 'Submit for verification') + '</button></div></div>');
-  getLocation(true);
   if (document.getElementById('cam')) document.getElementById('cam').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    toast('Adding GPS & time stamp…', 6000);
-    const loc = await getLocation(true);
+    toast('Uploading photo…', 6000);
     try {
-      const blob = await stampPhoto(f, loc, next);
+      const blob = await stampPhoto(f, null, next, true);   // plain photo: resized only, no GPS / time stamp
       const fd = new FormData();
-      fd.append('photo', blob, 'live.jpg'); fd.append('label', next); fd.append('source', 'camera');
-      if (loc) { fd.append('lat', loc.lat); fd.append('lng', loc.lng); }
-      const r = await api('owner/photo', { form: fd });
-      toast(r.distance_m != null ? 'Photo added · ' + r.distance_m + ' m from your pin' : 'Photo added');
+      fd.append('photo', blob, 'photo.jpg'); fd.append('label', next); fd.append('source', 'camera');
+      await api('owner/photo', { form: fd });
+      toast('Photo added');
       screenOwnerPhotos();
     } catch (er) { toast(er.message); }
   };
@@ -1095,6 +1150,7 @@ function route() {
       case 'offers': return screenOffers();
       case 'quote': return b ? screenQuoteView(b) : screenQuote(params);
       case 'quotes': return screenQuotes();
+      case 'leads': return screenLeads(params);
       case 'account': return screenAccount();
       case 'saved': return screenSaved();
       case 'my-reviews': return screenMyReviews();

@@ -36,7 +36,7 @@ section{padding:60px 0}section h2{font-size:30px;margin:0 0 8px;text-align:cente
     <div class="card"><div class="ic">📞</div><h3>Call or WhatsApp</h3><p>Talk to the shop directly in one tap. No middleman, no extra charge.</p></div>
     <div class="card"><div class="ic">📝</div><h3>Get quotes</h3><p>Send your material list once and get price quotes from nearby shops.</p></div>
     <div class="card"><div class="ic">🎁</div><h3>Local offers</h3><p>See current offers and discounts from shops in your city.</p></div>
-    <div class="card"><div class="ic">✅</div><h3>Verified shops</h3><p>Shops are checked by our team with live photos and location before they go live.</p></div>
+    <div class="card"><div class="ic">✅</div><h3>Verified shops</h3><p>Shops are checked by our team with photos and location before they go live.</p></div>
   </div>
 </div></section>
 

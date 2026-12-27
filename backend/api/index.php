@@ -459,6 +459,51 @@ try {
         }
         out(['ok' => true, 'quote_id' => $qid, 'sent_to' => count($shopIds)]);
 
+    // ---------- Business Leads (public requirement board) ----------
+    case 'leads':
+        $u = auth_user(false);
+        $mine = in('mine') && $u;
+        $city = (int)in('city_id');
+        $where = ["l.status <> 'removed'"]; $args = [];
+        if ($mine) { $where[] = 'l.user_id = ?'; $args[] = $u['id']; }
+        else { $where[] = "(l.status = 'open' OR l.created_at > NOW() - INTERVAL 3 DAY)"; if (in('scope') !== 'all' && $city) { $where[] = 'l.city_id = ?'; $args[] = $city; } }
+        $rows = all("SELECT l.*, c.name AS city, u.mobile FROM leads l LEFT JOIN cities c ON c.id = l.city_id JOIN users u ON u.id = l.user_id
+            WHERE " . implode(' AND ', $where) . " ORDER BY l.status = 'open' DESC, l.id DESC LIMIT 60", $args);
+        $out = [];
+        foreach ($rows as $r) {
+            $mins = max(0, (int)((time() - strtotime($r['created_at'])) / 60));
+            $ago = $mins < 60 ? ($mins <= 1 ? 'just now' : $mins . ' min ago') : ($mins < 1440 ? floor($mins / 60) . ' hr ago' : floor($mins / 1440) . ' d ago');
+            $out[] = ['id' => (int)$r['id'], 'name' => $r['name'] ?: 'Buyer', 'role' => $r['role'], 'city' => $r['city'] ?: '', 'requirement' => $r['requirement'],
+                'quantity' => $r['quantity'], 'status' => $r['status'], 'ago' => $ago, 'contacts' => (int)$r['contacts'],
+                'mine' => $u && (int)$r['user_id'] === (int)$u['id'],
+                'mobile' => $u ? $r['mobile'] : null];   // contact number only for logged-in users
+        }
+        out(['ok' => true, 'leads' => $out, 'login_needed' => !$u]);
+
+    case 'leads/create':
+        $u = auth_user();
+        $req = trim(preg_replace('/\s+/', ' ', (string)in('requirement')));
+        if (mb_strlen($req) < 5) fail('Write what you need, e.g. "500 LED bulbs 9W"');
+        if (mb_strlen($req) > 400) $req = mb_substr($req, 0, 400);
+        $roles = ['Shop Owner', 'Electrician', 'Contractor', 'Customer', 'Builder', 'Manufacturer'];
+        $role = in_array(in('role'), $roles, true) ? in('role') : ($u['role'] === 'owner' ? 'Shop Owner' : 'Customer');
+        if ((int)val("SELECT COUNT(*) FROM leads WHERE user_id = ? AND created_at > NOW() - INTERVAL 1 DAY", [$u['id']]) >= 10) fail('You can post up to 10 inquiries a day');
+        $name = trim((string)in('name')) ?: ($u['name'] ?: '');
+        if ($name && !$u['name']) q("UPDATE users SET name = ? WHERE id = ?", [mb_substr($name, 0, 100), $u['id']]);
+        q("INSERT INTO leads (user_id, name, role, city_id, requirement, quantity) VALUES (?,?,?,?,?,?)",
+            [$u['id'], mb_substr($name, 0, 100) ?: null, $role, (int)in('city_id', $u['city_id']) ?: null, $req, mb_substr(trim((string)in('quantity')), 0, 60) ?: null]);
+        out(['ok' => true, 'id' => last_id()]);
+
+    case 'leads/close':
+        $u = auth_user();
+        q("UPDATE leads SET status = 'closed', closed_at = NOW() WHERE id = ? AND user_id = ?", [(int)in('id'), $u['id']]);
+        out(['ok' => true]);
+
+    case 'leads/contact':   // a seller tapped Call / WhatsApp (shown to the buyer as interest)
+        auth_user();
+        q("UPDATE leads SET contacts = contacts + 1 WHERE id = ?", [(int)in('id')]);
+        out(['ok' => true]);
+
     case 'quotes':
         $u = auth_user();
         $rows = all("SELECT q.id, q.code, q.items, q.area, q.status, DATE_FORMAT(q.created_at, '%d %b %Y') AS date,
