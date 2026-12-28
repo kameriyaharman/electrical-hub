@@ -459,49 +459,70 @@ try {
         }
         out(['ok' => true, 'quote_id' => $qid, 'sent_to' => count($shopIds)]);
 
-    // ---------- Business Leads (public requirement board) ----------
-    case 'leads':
+    // ---------- Business Leads: posted requirements (free, all India) ----------
+    case 'requirements':
         $u = auth_user(false);
-        $mine = in('mine') && $u;
-        $city = (int)in('city_id');
-        $where = ["l.status <> 'removed'"]; $args = [];
-        if ($mine) { $where[] = 'l.user_id = ?'; $args[] = $u['id']; }
-        else { $where[] = "(l.status = 'open' OR l.created_at > NOW() - INTERVAL 3 DAY)"; if (in('scope') !== 'all' && $city) { $where[] = 'l.city_id = ?'; $args[] = $city; } }
-        $rows = all("SELECT l.*, c.name AS city, u.mobile FROM leads l LEFT JOIN cities c ON c.id = l.city_id JOIN users u ON u.id = l.user_id
-            WHERE " . implode(' AND ', $where) . " ORDER BY l.status = 'open' DESC, l.id DESC LIMIT 60", $args);
+        $where = ["r.status <> 'removed'"]; $args = [];
+        if (in('mine') && $u) { $where[] = 'r.user_id = ?'; $args[] = $u['id']; }
+        else {
+            $where[] = "r.status = 'open'";
+            if ((int)in('city_id')) { $where[] = 'r.city_id = ?'; $args[] = (int)in('city_id'); }
+            if ((int)in('category_id')) { $where[] = 'r.category_id = ?'; $args[] = (int)in('category_id'); }
+            if (trim((string)in('q')) !== '') { $where[] = 'r.requirement LIKE ?'; $args[] = '%' . trim((string)in('q')) . '%'; }
+        }
+        $rows = all("SELECT r.*, c.name AS city, c.state, cat.name AS category, u.mobile FROM requirements r
+            LEFT JOIN cities c ON c.id = r.city_id LEFT JOIN categories cat ON cat.id = r.category_id JOIN users u ON u.id = r.user_id
+            WHERE " . implode(' AND ', $where) . " ORDER BY r.status = 'open' DESC, r.id DESC LIMIT 100", $args);
         $out = [];
         foreach ($rows as $r) {
             $mins = max(0, (int)((time() - strtotime($r['created_at'])) / 60));
             $ago = $mins < 60 ? ($mins <= 1 ? 'just now' : $mins . ' min ago') : ($mins < 1440 ? floor($mins / 60) . ' hr ago' : floor($mins / 1440) . ' d ago');
-            $out[] = ['id' => (int)$r['id'], 'name' => $r['name'] ?: 'Buyer', 'role' => $r['role'], 'city' => $r['city'] ?: '', 'requirement' => $r['requirement'],
-                'quantity' => $r['quantity'], 'status' => $r['status'], 'ago' => $ago, 'contacts' => (int)$r['contacts'],
-                'mine' => $u && (int)$r['user_id'] === (int)$u['id'],
-                'mobile' => $u ? $r['mobile'] : null];   // contact number only for logged-in users
+            $mineRow = $u && (int)$r['user_id'] === (int)$u['id'];
+            $out[] = ['id' => (int)$r['id'], 'name' => $r['name'] ?: 'Buyer', 'role' => $r['role'], 'requirement' => $r['requirement'], 'quantity' => $r['quantity'],
+                'category_id' => $r['category_id'] ? (int)$r['category_id'] : null, 'category' => $r['category'],
+                'city_id' => $r['city_id'] ? (int)$r['city_id'] : null, 'city' => $r['city'] ?: '', 'state' => $r['state'] ?: '', 'area' => $r['area'] ?: '',
+                'date' => date('d M Y', strtotime($r['created_at'])), 'ago' => $ago, 'status' => $r['status'], 'contacts' => (int)$r['contacts'],
+                'file' => $r['file'] ? upload_url($r['file']) : null, 'file_is_pdf' => $r['file'] && preg_match('/\.pdf$/i', $r['file']),
+                'show_contact' => (bool)$r['show_contact'], 'mine' => $mineRow,
+                // the number only when the poster agreed, and only to logged-in users
+                'mobile' => ($u && ($r['show_contact'] || $mineRow)) ? $r['mobile'] : null];
         }
-        out(['ok' => true, 'leads' => $out, 'login_needed' => !$u]);
+        out(['ok' => true, 'requirements' => $out, 'login_needed' => !$u]);
 
-    case 'leads/create':
+    case 'requirements/save':   // create, or edit your own (id)
         $u = auth_user();
+        $id = (int)in('id');
+        $old = $id ? one("SELECT * FROM requirements WHERE id = ? AND user_id = ?", [$id, $u['id']]) : null;
+        if ($id && !$old) fail('Requirement not found');
         $req = trim(preg_replace('/\s+/', ' ', (string)in('requirement')));
-        if (mb_strlen($req) < 5) fail('Write what you need, e.g. "500 LED bulbs 9W"');
-        if (mb_strlen($req) > 400) $req = mb_substr($req, 0, 400);
+        $file = $old['file'] ?? null;
+        if (!empty($_FILES['file']) && $_FILES['file']['error'] === UPLOAD_ERR_OK) $file = save_upload($_FILES['file'], 'requirements');
+        if (in('remove_file')) $file = null;
+        if (mb_strlen($req) < 3 && !$file) fail('Write what you need or attach a photo / PDF of your list');
         $roles = ['Shop Owner', 'Electrician', 'Contractor', 'Customer', 'Builder', 'Manufacturer'];
         $role = in_array(in('role'), $roles, true) ? in('role') : ($u['role'] === 'owner' ? 'Shop Owner' : 'Customer');
-        if ((int)val("SELECT COUNT(*) FROM leads WHERE user_id = ? AND created_at > NOW() - INTERVAL 1 DAY", [$u['id']]) >= 10) fail('You can post up to 10 inquiries a day');
-        $name = trim((string)in('name')) ?: ($u['name'] ?: '');
-        if ($name && !$u['name']) q("UPDATE users SET name = ? WHERE id = ?", [mb_substr($name, 0, 100), $u['id']]);
-        q("INSERT INTO leads (user_id, name, role, city_id, requirement, quantity) VALUES (?,?,?,?,?,?)",
-            [$u['id'], mb_substr($name, 0, 100) ?: null, $role, (int)in('city_id', $u['city_id']) ?: null, $req, mb_substr(trim((string)in('quantity')), 0, 60) ?: null]);
-        out(['ok' => true, 'id' => last_id()]);
+        if (!$id && (int)val("SELECT COUNT(*) FROM requirements WHERE user_id = ? AND created_at > NOW() - INTERVAL 1 DAY", [$u['id']]) >= 15) fail('You can post up to 15 requirements a day');
+        $name = mb_substr(trim((string)in('name')) ?: ($u['name'] ?: ''), 0, 100);
+        if ($name && !$u['name']) q("UPDATE users SET name = ? WHERE id = ?", [$name, $u['id']]);
+        $f = [$name ?: null, $role, (int)in('category_id') ?: null, mb_substr($req ?: '(see attached list)', 0, 500), mb_substr(trim((string)in('quantity')), 0, 60) ?: null,
+              $file, (int)in('city_id') ?: ($u['city_id'] ?: null), mb_substr(trim((string)in('area')), 0, 120) ?: null, in('show_contact') === '0' || in('show_contact') === false ? 0 : 1];
+        if ($id) q("UPDATE requirements SET name=?, role=?, category_id=?, requirement=?, quantity=?, file=?, city_id=?, area=?, show_contact=?, updated_at=NOW() WHERE id=?", array_merge($f, [$id]));
+        else { q("INSERT INTO requirements (name, role, category_id, requirement, quantity, file, city_id, area, show_contact, user_id) VALUES (?,?,?,?,?,?,?,?,?,?)", array_merge($f, [$u['id']])); $id = last_id(); }
+        out(['ok' => true, 'id' => $id]);
 
-    case 'leads/close':
+    case 'requirements/done':
         $u = auth_user();
-        q("UPDATE leads SET status = 'closed', closed_at = NOW() WHERE id = ? AND user_id = ?", [(int)in('id'), $u['id']]);
+        q("UPDATE requirements SET status = IF(status = 'open', 'done', 'open'), done_at = IF(status = 'open', NOW(), NULL) WHERE id = ? AND user_id = ?", [(int)in('id'), $u['id']]);
         out(['ok' => true]);
 
-    case 'leads/contact':   // a seller tapped Call / WhatsApp (shown to the buyer as interest)
+    case 'requirements/delete':
+        $u = auth_user();
+        q("DELETE FROM requirements WHERE id = ? AND user_id = ?", [(int)in('id'), $u['id']]);
+        out(['ok' => true]);
+
+    case 'requirements/contact':   // a seller tapped Call / WhatsApp
         auth_user();
-        q("UPDATE leads SET contacts = contacts + 1 WHERE id = ?", [(int)in('id')]);
+        q("UPDATE requirements SET contacts = contacts + 1 WHERE id = ?", [(int)in('id')]);
         out(['ok' => true]);
 
     case 'quotes':

@@ -219,7 +219,7 @@ new MutationObserver(() => { if (BIND_PENDING) return; BIND_PENDING = true; Prom
 // Lightweight remote log (errors + screen changes) so problems on real phones show up in the server logs
 function rlog(type, msg) {
   try {
-    const body = JSON.stringify({ type, msg: String(msg).slice(0, 300), hash: location.hash, app: NATIVE ? 'android' : 'web', v: '1.15' });
+    const body = JSON.stringify({ type, msg: String(msg).slice(0, 300), hash: location.hash, app: NATIVE ? 'android' : 'web', v: '1.16' });
     if (navigator.sendBeacon) navigator.sendBeacon(API + '?r=log', new Blob([body], { type: 'text/plain' }));
     else fetch(API + '?r=log', { method: 'POST', body }).catch(() => {});
   } catch (e) {}
@@ -413,9 +413,8 @@ function needLogin(msg) {
 // ---------- Home ----------
 async function screenHome() {
   const cname = S.city ? S.city.name + (S.city.state ? ', ' + S.city.state : '') : 'Choose city';
-  render('<div class="scr"><div class="home-hd"><div class="row"><div class="brand"><span class="bolt">' + BOLT + '</span>Electrical Market <b>Hub</b></div><span style="flex:1"></span>' +
-    '<button class="leadsbtn" data-href="#/leads">' + icon('file') + '<span>Business<br>Leads</span><em>Click</em></button>' +
-    '<button data-href="#/notifications" style="border:0;background:none;color:#fff;display:flex;cursor:pointer">' + icon('bell') + '</button></div>' +
+  render('<div class="scr"><div class="home-hd"><div class="row"><div class="brand"><img class="hlogo" src="img/logo.png" alt="">Electrical Market <b>Hub</b></div><span style="flex:1"></span>' +
+    '<button class="leadsimg" data-href="#/leads" aria-label="Business Leads"><img src="img/leads-btn.png" alt="Business Leads"></button></div>' +
     '<button class="city" id="city">' + icon('pin') + esc(cname) + ' ▾</button>' +
     '<form class="srch" id="sf">' + icon('search') + '<input id="q" placeholder="Search shops, products, brands..." enterkeyhint="search"></form></div>' +
     '<div class="wrap" id="body">' + loading() + '</div></div>' + bottomNav('Home'));
@@ -590,7 +589,7 @@ async function screenShop(id) {
     '<div class="h5">Shop details</div><div class="muted" style="line-height:1.8">' + icon('clock', '') + ' ' + esc(s.open_time) + ' – ' + esc(s.close_time) + (s.weekly_off ? ' · ' + esc(s.weekly_off) + ' closed' : '') + '<br>Type: ' + esc(s.shop_type) + (s.is_service ? ' + electrician service' : '') + (s.gstin ? '<br>GSTIN: ' + esc(s.gstin) : '') + '</div>' +
     '<div class="h5" style="display:flex;justify-content:space-between">Reviews <a href="#" id="wr" style="color:var(--blue);font-size:12.5px">Write a review</a></div>' +
     (s.reviews.length ? s.reviews.map(r => '<div class="rev"><b>' + esc(r.customer_name) + '</b> <span class="stars">' + '★'.repeat(r.rating) + '</span><span style="color:#E0DAD4">' + '★'.repeat(5 - r.rating) + '</span><div class="muted">' + esc(r.date) + '</div><div>' + esc(r.body || '') + '</div></div>').join('') : '<div class="muted">No reviews yet — be the first.</div>') +
-    '<div class="cta" style="margin-top:16px" data-href="#/quote?shop=' + s.id + '"><b>Need many items?</b><span>Send your list to this and nearby shops — get quotes</span></div></div></div>' +
+    '<div class="cta" style="margin-top:16px" data-href="#/post"><b>Need many items?</b><span>Post your requirement — sellers call or WhatsApp you</span></div></div></div>' +
     '<div class="foot"><button class="btn" id="b1">' + icon('phone') + ' Call</button><button class="btn wa" id="b2">' + icon('wa') + ' WhatsApp</button></div>');
   const call = () => callShop(s), wa = () => waShop(s);
   ['a1', 'b1'].forEach(i => document.getElementById(i).onclick = call);
@@ -625,7 +624,7 @@ async function screenProducts(p) {
   try {
     const d = await api('products', { params: { category_id: p.category_id, q: p.q, city_id: cityId() } });
     document.getElementById('pl').innerHTML = (d.products.length ? d.products.map(x => '<div class="card prod" data-href="#/shops?' + qs({ product_id: x.id, pname: x.name }) + '"><div class="pi">' + (x.image ? '<img src="' + esc(x.image) + '">' : emojiFor(x.category)) + '</div><div style="flex:1"><b>' + esc(x.name) + '</b><span class="pr">' + inr(x.min_price) + ' – ' + inr(x.max_price) + '</span><div class="muted">Available at ' + x.shop_count + ' shop' + (x.shop_count == 1 ? '' : 's') + '</div></div>' + icon('chev') + '</div>').join('') : '<div class="empty">No products found</div>') +
-      '<div class="cta" data-href="#/quote"><b>Need many items?</b><span>Send your list — get quotes from nearby shops</span></div>';
+      '<div class="cta" data-href="#/post"><b>Need many items?</b><span>Post your requirement — sellers across India call you</span></div>';
   } catch (e) { document.getElementById('pl').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
 }
 
@@ -690,60 +689,101 @@ async function screenQuotes() {
   if (needLogin()) return;
   render('<div class="scr">' + hd('My quote requests') + '<div class="wrap" id="ql">' + loading() + '</div></div>' + bottomNav('Account'));
   const d = await api('quotes').catch(e => ({ quotes: [] }));
-  document.getElementById('ql').innerHTML = (d.quotes.length ? d.quotes.map(q => '<div class="card" style="margin-bottom:10px" data-href="#/quote/' + q.id + '"><div style="display:flex;justify-content:space-between"><b>' + esc(q.code) + '</b><span class="muted">' + esc(q.date) + '</span></div><div class="muted">' + esc(q.items.slice(0, 80)) + '</div><div style="margin-top:6px;color:var(--blue);font-weight:500">' + q.replies + ' of ' + q.sent_to + ' shops replied ›</div></div>').join('') : '<div class="empty"><div class="big">📝</div>No requests yet</div>') + '<button class="btn blk" data-href="#/quote">+ New requirement</button>';
+  document.getElementById('ql').innerHTML = (d.quotes.length ? d.quotes.map(q => '<div class="card" style="margin-bottom:10px" data-href="#/quote/' + q.id + '"><div style="display:flex;justify-content:space-between"><b>' + esc(q.code) + '</b><span class="muted">' + esc(q.date) + '</span></div><div class="muted">' + esc(q.items.slice(0, 80)) + '</div><div style="margin-top:6px;color:var(--blue);font-weight:500">' + q.replies + ' of ' + q.sent_to + ' shops replied ›</div></div>').join('') : '<div class="empty"><div class="big">📝</div>No requests yet</div>') + '<button class="btn blk" data-href="#/post">+ Post Requirement</button>';
 }
 
-// ---------- Business Leads: public requirement board ----------
+// ---------- Business Leads: requirements anyone posts, visible to all app users (free, all India) ----------
 async function screenLeads(p) {
-  const scope = p.scope || 'city', mine = p.mine === '1';
-  const tab = (k, t, on) => '<button class="chip' + (on ? ' on' : '') + '" data-href="#/leads?' + k + '">' + t + '</button>';
+  const mine = p.mine === '1';
+  const city = p.city !== undefined ? +p.city : cityId(), cat = +(p.cat || 0);
+  const m = await meta().catch(() => ({ cities: [], categories: [] }));
+  const link = o => '#/leads?' + qs(Object.assign({ city, cat }, o));
   render('<div class="scr">' + hd('Business Leads') + '<div class="wrap">' +
-    '<button class="btn blk" id="post" style="font-size:17px;padding:15px">📝 Post your requirement</button>' +
-    '<p class="muted" style="margin:8px 2px 12px;font-size:13px">Need wires, lights, MCBs…? Post it — shops and dealers call or WhatsApp you with their best price.</p>' +
-    '<div class="chips wrapc" style="margin-bottom:12px">' + tab('scope=city', '📍 ' + esc(S.city ? S.city.name : 'My city'), !mine && scope === 'city') + tab('scope=all', 'All India', !mine && scope === 'all') + (S.token ? tab('mine=1', 'My posts', mine) : '') + '</div>' +
+    '<button class="btn blk" data-href="#/post" style="font-size:17px;padding:15px">+ Post Requirement</button>' +
+    '<p class="muted" style="margin:8px 2px 12px;font-size:13px">Free for everyone. Post what you need — sellers across India call or WhatsApp you directly.</p>' +
+    '<div class="chips wrapc" style="margin-bottom:10px"><button class="chip' + (!mine ? ' on' : '') + '" data-href="' + link({}) + '">All requirements</button>' + (S.token ? '<button class="chip' + (mine ? ' on' : '') + '" data-href="#/leads?mine=1">My requirements</button>' : '') + '</div>' +
+    (mine ? '' : '<div class="lfilt"><select class="inp" id="fc"><option value="0">📍 All India</option>' + m.cities.map(c => '<option value="' + c.id + '"' + (c.id == city ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select>' +
+      '<select class="inp" id="fk"><option value="0">All products</option>' + m.categories.map(c => '<option value="' + c.id + '"' + (c.id == cat ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select></div>') +
     '<div id="ll">' + loading() + '</div></div></div>' + bottomNav('Home'));
-  document.getElementById('post').onclick = postLeadSheet;
+  if (!mine) {
+    document.getElementById('fc').onchange = e => go(link({ city: +e.target.value }), true);
+    document.getElementById('fk').onchange = e => go(link({ cat: +e.target.value }), true);
+  }
   let d;
-  try { d = await api('leads', { params: { scope, city_id: cityId(), mine: mine ? 1 : '' } }); } catch (e) { document.getElementById('ll').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; return; }
-  const box = document.getElementById('ll');
-  if (!d.leads.length) { box.innerHTML = '<div class="empty"><div class="big">📋</div>' + (mine ? 'You have not posted anything yet.' : 'No inquiries ' + (scope === 'all' ? 'yet' : 'in ' + esc(S.city ? S.city.name : 'your city') + ' yet') + '.<br>Be the first — post what you need.') + '</div>'; return; }
-  box.innerHTML = d.leads.map((l, i) => '<div class="lead">' +
-    '<div class="lh"><div class="lav">' + icon('user') + '</div><div style="flex:1;min-width:0"><b>' + esc(l.name) + '</b><small>' + esc(l.role) + (l.city ? ' · ' + esc(l.city) : '') + ' · ' + esc(l.ago) + '</small></div>' +
-    '<span class="lst ' + (l.status === 'open' ? 'on' : '') + '">' + (l.status === 'open' ? 'Open' : 'Closed') + '</span></div>' +
-    '<div class="lreq">' + esc(l.requirement) + (l.quantity ? ' <span class="muted">— ' + esc(l.quantity) + '</span>' : '') + '</div>' +
-    (l.mine ? '<div class="muted" style="font-size:13px;margin-top:6px">' + (l.contacts ? l.contacts + ' seller' + (l.contacts > 1 ? 's' : '') + ' contacted you' : 'Sellers will call / WhatsApp you') + '</div>' + (l.status === 'open' ? '<button class="btn o sm" data-close="' + l.id + '" style="margin-top:8px">Mark as done</button>' : '')
-      : l.status === 'open' ? '<div class="lbtns"><button class="btn o" data-call="' + i + '">' + icon('phone') + ' Call</button><button class="btn wa" data-wa="' + i + '">' + icon('wa') + ' WhatsApp</button></div>' : '') +
+  try { d = await api('requirements', { params: mine ? { mine: 1 } : { city_id: city || '', category_id: cat || '' } }); }
+  catch (e) { document.getElementById('ll').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; return; }
+  const box = document.getElementById('ll'), L = d.requirements;
+  if (!L.length) { box.innerHTML = '<div class="empty"><div class="big">📋</div>' + (mine ? 'You have not posted any requirement yet.' : 'No requirements here yet.<br>Try All India, or post yours.') + '</div>'; return; }
+  box.innerHTML = L.map((l, i) => '<div class="lead' + (l.status !== 'open' ? ' done' : '') + '">' +
+    '<div class="lh"><div class="lav">' + icon('user') + '</div><div style="flex:1;min-width:0"><b>' + esc(l.name) + '</b><small>' + esc(l.role) + ' · ' + esc(l.date) + ' (' + esc(l.ago) + ')</small></div>' +
+    '<span class="lst ' + (l.status === 'open' ? 'on' : '') + '">' + (l.status === 'open' ? 'Open' : 'Completed') + '</span></div>' +
+    '<div class="lreq">' + esc(l.requirement) + '</div>' +
+    '<div class="lmeta">' + (l.quantity ? '<span>📦 Qty: ' + esc(l.quantity) + '</span>' : '') + (l.city ? '<span>📍 ' + esc([l.area, l.city, l.state].filter(Boolean).join(', ')) + '</span>' : '') + (l.category ? '<span>🏷️ ' + esc(l.category) + '</span>' : '') + '</div>' +
+    (l.file ? (l.file_is_pdf ? '<a class="lfile" data-ext="' + esc(l.file) + '">📄 View attached PDF</a>' : '<img class="limg" src="' + esc(l.file) + '" data-ext="' + esc(l.file) + '" alt="Attached list">') : '') +
+    (l.mine ? '<div class="muted" style="font-size:13px;margin-top:8px">' + (l.contacts ? l.contacts + ' seller' + (l.contacts > 1 ? 's' : '') + ' contacted you' : (l.show_contact ? 'Sellers will call / WhatsApp you' : 'Your number is hidden from sellers')) + '</div>' +
+        '<div class="lbtns"><button class="btn o sm" data-href="#/post?id=' + l.id + '">Edit</button><button class="btn o sm" data-done="' + l.id + '">' + (l.status === 'open' ? 'Mark completed' : 'Reopen') + '</button><button class="btn o sm" data-del="' + l.id + '" style="color:var(--red)">Delete</button></div>'
+      : l.status !== 'open' ? '' : l.show_contact ? '<div class="lbtns"><button class="btn o" data-call="' + i + '">' + icon('phone') + ' Call</button><button class="btn wa" data-wa="' + i + '">' + icon('wa') + ' WhatsApp</button></div>'
+      : '<div class="muted" style="font-size:13px;margin-top:8px">The buyer has not shared a phone number.</div>') +
     '</div>').join('');
   const contact = (l, how) => {
-    if (!S.token || !l.mobile) { toast('Login to contact buyers'); return needLogin('Login to contact buyers'); }
-    api('leads/contact', { body: { id: l.id } }).catch(() => {});
+    if (!S.token || !l.mobile) return needLogin('Login to contact buyers');
+    api('requirements/contact', { body: { id: l.id } }).catch(() => {});
     if (how === 'call') openExt('tel:+91' + l.mobile);
     else openExt('https://wa.me/91' + l.mobile + '?text=' + encodeURIComponent('Hi ' + l.name + ', I saw your requirement on Electrical Market Hub: "' + l.requirement + '". '));
   };
-  box.querySelectorAll('[data-call]').forEach(b => b.onclick = () => contact(d.leads[b.dataset.call], 'call'));
-  box.querySelectorAll('[data-wa]').forEach(b => b.onclick = () => contact(d.leads[b.dataset.wa], 'wa'));
-  box.querySelectorAll('[data-close]').forEach(b => b.onclick = async () => { await api('leads/close', { body: { id: b.dataset.close } }).catch(e => toast(e.message)); toast('Marked as done'); route(); });
+  box.querySelectorAll('[data-call]').forEach(b => b.onclick = () => contact(L[b.dataset.call], 'call'));
+  box.querySelectorAll('[data-wa]').forEach(b => b.onclick = () => contact(L[b.dataset.wa], 'wa'));
+  box.querySelectorAll('[data-ext]').forEach(b => b.onclick = () => openExt(b.dataset.ext));
+  box.querySelectorAll('[data-done]').forEach(b => b.onclick = async () => { await api('requirements/done', { body: { id: b.dataset.done } }).catch(e => toast(e.message)); route(); });
+  box.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('Delete this requirement?')) return; await api('requirements/delete', { body: { id: b.dataset.del } }).catch(e => toast(e.message)); toast('Deleted'); route(); });
 }
-function postLeadSheet() {
+
+async function screenPostReq(p) {
   if (needLogin('Login to post your requirement')) return;
+  render('<div class="scr nonav">' + loading() + '</div>');
+  const m = await meta().catch(() => ({ categories: [] }));
+  let R = null;
+  if (p.id) { try { R = (await api('requirements', { params: { mine: 1 } })).requirements.find(x => x.id == p.id); } catch (e) {} }
   const roles = ['Customer', 'Electrician', 'Contractor', 'Shop Owner', 'Builder', 'Manufacturer'];
-  const def = S.role === 'owner' ? 'Shop Owner' : 'Customer';
-  const box = sheet('<h3>Post your requirement</h3>' +
-    '<label class="l" style="margin-top:0">What do you need?</label><textarea class="inp" id="lr" placeholder="e.g. 500 LED bulbs 9W, 2.5 sq.mm copper wire – 10 coils"></textarea>' +
-    '<label class="l">Quantity (optional)</label><input class="inp" id="lq" placeholder="e.g. 10 coils, 500 pcs">' +
-    '<label class="l">Your name</label><input class="inp" id="ln" value="' + esc((S.user && S.user.name) || '') + '" placeholder="Name shown to sellers">' +
-    '<label class="l">You are</label><div class="chips wrapc" id="lroles">' + roles.map(r => '<button class="chip' + (r === def ? ' on' : '') + '" data-r="' + r + '">' + r + '</button>').join('') + '</div>' +
-    '<p class="muted" style="font-size:12px;margin:10px 0">Shown in ' + esc(S.city ? S.city.name : 'your city') + '. Your mobile number is shared with sellers so they can call you.</p>' +
-    '<button class="btn blk" id="lgo">Post requirement</button>');
-  let role = def;
-  box.querySelectorAll('[data-r]').forEach(c => c.onclick = () => { role = c.dataset.r; box.querySelectorAll('#lroles .chip').forEach(x => x.classList.toggle('on', x === c)); });
-  box.querySelector('#lgo').onclick = async () => {
-    const b = box.querySelector('#lgo'); b.disabled = true; b.textContent = 'Posting…';
+  let role = R ? R.role : (S.role === 'owner' ? 'Shop Owner' : 'Customer'), file = null, removeFile = false;
+  let cityRef = R && R.city_id ? { id: R.city_id, name: R.city, state: R.state } : (S.city || null);
+  render('<div class="scr nonav">' + hd(R ? 'Edit requirement' : 'Post Requirement') + '<div class="wrap">' +
+    '<label class="l" style="margin-top:0">What do you need?</label><textarea class="inp" id="rq" placeholder="e.g. Copper wire 2.5 sq.mm, LED bulbs 9W, MCB 32A">' + esc(R ? R.requirement : '') + '</textarea>' +
+    '<label class="l">Quantity</label><input class="inp" id="qt" value="' + esc(R && R.quantity || '') + '" placeholder="e.g. 100 coils, 500 pcs">' +
+    '<label class="l">Product category</label><select class="inp" id="ct"><option value="">— choose (optional) —</option>' + m.categories.map(c => '<option value="' + c.id + '"' + (R && R.category_id == c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select>' +
+    '<label class="l">Photo / PDF of material list (optional)</label><label class="inp" style="display:flex;align-items:center;justify-content:center;gap:8px;border-style:dashed;color:var(--mute);cursor:pointer">' + icon('camera') + '<span id="fn">' + (R && R.file ? '📎 File attached — tap to change' : 'Upload photo or PDF') + '</span><input type="file" id="file" accept="image/*,application/pdf" hidden></label>' +
+    (R && R.file ? '<button class="btn o sm" id="rmf" style="margin-top:6px">Remove attached file</button>' : '') +
+    '<label class="l">Delivery city</label><input class="inp" id="cityq" value="' + esc(cityRef ? cityRef.name : '') + '" placeholder="Type your city" autocomplete="off">' +
+    '<label class="l">Delivery area</label><input class="inp" id="ar" value="' + esc(R && R.area || '') + '" placeholder="Area / market / locality">' +
+    '<label class="l">Your name / business name</label><input class="inp" id="nm" value="' + esc(R ? R.name : ((S.user && S.user.name) || '')) + '">' +
+    '<label class="l">You are</label><div class="chips wrapc" id="roles">' + roles.map(r => '<button class="chip' + (r === role ? ' on' : '') + '" data-r="' + r + '">' + r + '</button>').join('') + '</div>' +
+    '<label class="consent"><input type="checkbox" id="sc"' + (!R || R.show_contact ? ' checked' : '') + '> Show my mobile number so sellers can <b>Call</b> and <b>WhatsApp</b> me</label>' +
+    '<p class="muted" style="font-size:12px">Your requirement is visible to all app users under Business Leads. It is free.</p>' +
+    '</div><div class="foot"><button class="btn" id="go">' + (R ? 'Save changes' : 'Post Requirement') + '</button></div></div>');
+  document.getElementById('file').onchange = e => { file = e.target.files[0] || null; document.getElementById('fn').textContent = file ? '📎 ' + file.name : 'Upload photo or PDF'; };
+  if (document.getElementById('rmf')) document.getElementById('rmf').onclick = e => { removeFile = true; e.target.remove(); document.getElementById('fn').textContent = 'Upload photo or PDF'; };
+  document.querySelectorAll('#roles [data-r]').forEach(c => c.onclick = () => { role = c.dataset.r; document.querySelectorAll('#roles .chip').forEach(x => x.classList.toggle('on', x === c)); });
+  const cq = document.getElementById('cityq');
+  placeSearch(cq, pl => { cq.value = pl.city; cityRef = { name: pl.city, state: pl.state, lat: pl.lat, lng: pl.lng }; }, { citiesOnly: true, onType: v => { cityRef = v ? { name: v } : null; } });
+  document.getElementById('go').onclick = async () => {
+    const b = document.getElementById('go');
+    const req = document.getElementById('rq').value.trim();
+    if (!req && !file && !(R && R.file && !removeFile)) return toast('Write what you need or upload your list');
+    if (!cityRef || !cityRef.name) return toast('Enter the delivery city');
+    b.disabled = true; b.textContent = 'Saving…';
     try {
-      await api('leads/create', { body: { requirement: box.querySelector('#lr').value, quantity: box.querySelector('#lq').value, name: box.querySelector('#ln').value, role, city_id: cityId() } });
-      closeSheet(); toast('Posted! Sellers near you can now see it.');
+      let cid = cityRef.id;
+      if (!cid) cid = (await cityFor({ city: cityRef.name, state: cityRef.state || '', lat: cityRef.lat, lng: cityRef.lng })).id;
+      const fd = new FormData();
+      if (R) fd.append('id', R.id);
+      fd.append('requirement', req); fd.append('quantity', document.getElementById('qt').value); fd.append('category_id', document.getElementById('ct').value);
+      fd.append('city_id', cid); fd.append('area', document.getElementById('ar').value); fd.append('name', document.getElementById('nm').value);
+      fd.append('role', role); fd.append('show_contact', document.getElementById('sc').checked ? '1' : '0');
+      if (file) fd.append('file', file); if (removeFile) fd.append('remove_file', '1');
+      await api('requirements/save', { form: fd });
+      toast(R ? 'Saved' : 'Posted! It is now visible under Business Leads.');
       go('#/leads?mine=1', true);
-    } catch (e) { toast(e.message); b.disabled = false; b.textContent = 'Post requirement'; }
+    } catch (e) { toast(e.message); b.disabled = false; b.textContent = R ? 'Save changes' : 'Post Requirement'; }
   };
 }
 
@@ -762,7 +802,8 @@ async function screenAccount() {
     const ini = (d.user.name || 'U').split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase();
     document.getElementById('ac').innerHTML = '<div class="prof"><div class="av">' + esc(ini) + '</div><div style="flex:1"><b style="font-size:16px;color:var(--navy)">' + esc(nm) + '</b><div class="muted">+91 ' + esc(d.user.mobile) + (d.user.city ? ' · ' + esc(d.user.city.name) : '') + '</div></div><button class="btn sm o" id="ed">Edit</button></div>' +
       (d.has_shop ? '<div class="own" data-href="#/owner" style="margin:0 0 12px">' + icon('store') + '<div><b>My shop dashboard</b><small>Quote requests, offers, photos & timings</small></div></div>' : '') +
-      '<div class="list">' + li('heart', 'Saved shops', d.counts.saved, '#/saved') + li('file', 'My quote requests', d.counts.quotes, '#/quotes') + li('star', 'My reviews', d.counts.reviews, '#/my-reviews') +
+      '<button class="btn blk" data-href="#/post" style="margin:0 0 12px;font-size:16px">+ Post Requirement</button>' +
+      '<div class="list">' + li('file', 'My requirements', '', '#/leads?mine=1') + li('heart', 'Saved shops', d.counts.saved, '#/saved') + (d.counts.quotes ? li('file', 'My quote requests', d.counts.quotes, '#/quotes') : '') + li('star', 'My reviews', d.counts.reviews, '#/my-reviews') +
       li('bell', 'Notifications', d.counts.notifications ? d.counts.notifications + ' new' : '', '#/notifications') + li('pin', 'Change city', '', 'city') + li('user', 'Change PIN', '', 'chpin') +
       (d.has_shop ? '' : li('store', 'List your shop (free)', '', '#/owner')) + li('help', 'Help & support', '', 'help') + li('file', 'Privacy policy', '', 'privacy') + li('logout', 'Logout', '', 'logout') +
       li('x', 'Delete my account', '', 'delacc') + '</div>' +
@@ -1148,9 +1189,10 @@ function route() {
       case 'shop': return screenShop(b);
       case 'products': return screenProducts(params);
       case 'offers': return screenOffers();
-      case 'quote': return b ? screenQuoteView(b) : screenQuote(params);
+      case 'quote': return b ? screenQuoteView(b) : go('#/post', true);
       case 'quotes': return screenQuotes();
       case 'leads': return screenLeads(params);
+      case 'post': return screenPostReq(params);
       case 'account': return screenAccount();
       case 'saved': return screenSaved();
       case 'my-reviews': return screenMyReviews();

@@ -68,20 +68,25 @@ function migrate($pdo) {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         KEY (brand_id), KEY (city_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-    // Business Leads: public requirement board (anyone posts what they need, sellers call / WhatsApp them)
-    $pdo->exec("CREATE TABLE IF NOT EXISTS leads (
+    // Business Leads: requirements anyone posts (buyers ↔ sellers across India). NB: table `leads` is the call/WhatsApp click log.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS requirements (
         id INT AUTO_INCREMENT PRIMARY KEY,
         user_id INT NOT NULL,
         name VARCHAR(100) NULL,
         role VARCHAR(30) NOT NULL DEFAULT 'Customer',
-        city_id INT NULL,
-        requirement VARCHAR(400) NOT NULL,
+        category_id INT NULL,
+        requirement VARCHAR(500) NOT NULL,
         quantity VARCHAR(60) NULL,
+        file VARCHAR(255) NULL,
+        city_id INT NULL,
+        area VARCHAR(120) NULL,
+        show_contact TINYINT(1) NOT NULL DEFAULT 1,
         status VARCHAR(10) NOT NULL DEFAULT 'open',
         contacts INT NOT NULL DEFAULT 0,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        closed_at DATETIME NULL,
-        KEY (status, created_at), KEY (city_id), KEY (user_id)
+        updated_at DATETIME NULL,
+        done_at DATETIME NULL,
+        KEY (status, created_at), KEY (city_id), KEY (category_id), KEY (user_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     // client's support contacts (replace the old placeholder values once; later edits in admin are kept)
     $pdo->exec("UPDATE settings SET v = 'electricmarkethub@gmail.com' WHERE k = 'support_email' AND v = 'support@electricalhub.in'");

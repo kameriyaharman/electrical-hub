@@ -232,3 +232,17 @@ textarea.inp{min-height:84px;resize:vertical}
 .leadsbtn em{top:-8px;right:-8px;bottom:auto}
 .leadsbtn{font-weight:700;font-family:inherit;line-height:1.15}
 .leadsbtn em{top:auto;bottom:-9px;right:-6px;font-size:9px;font-weight:800;font-family:inherit;padding:2px 5px}
+/* header: logo + Business Leads image button */
+.home-hd .hlogo{width:34px;height:34px;border-radius:9px;background:#fff;object-fit:contain;margin-right:8px;vertical-align:middle;flex:none}
+.home-hd .brand{display:flex;align-items:center;font-size:15px}
+.leadsimg{border:0;background:none;padding:0;cursor:pointer;flex:none;animation:lglow 2s infinite;border-radius:30px}
+.leadsimg img{height:40px;display:block}
+@keyframes lglow{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.lfilt{display:flex;gap:8px;margin-bottom:12px}.lfilt .inp{flex:1;min-width:0;padding:10px}
+.lead .lmeta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:#4a4540;margin-top:6px}
+.lead .limg{display:block;max-width:100%;max-height:200px;border-radius:10px;margin-top:10px;border:1px solid var(--line);cursor:pointer}
+.lead .lfile{display:inline-block;margin-top:10px;color:var(--blue);font-weight:700;cursor:pointer}
+.lead.done{opacity:.7}
+.lead .lbtns .btn.sm{flex:1}
+.consent{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:14px;line-height:1.4}
+.consent input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:#F26A0B}
