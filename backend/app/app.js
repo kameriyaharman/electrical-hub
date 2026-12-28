@@ -219,7 +219,7 @@ new MutationObserver(() => { if (BIND_PENDING) return; BIND_PENDING = true; Prom
 // Lightweight remote log (errors + screen changes) so problems on real phones show up in the server logs
 function rlog(type, msg) {
   try {
-    const body = JSON.stringify({ type, msg: String(msg).slice(0, 300), hash: location.hash, app: NATIVE ? 'android' : 'web', v: '1.17' });
+    const body = JSON.stringify({ type, msg: String(msg).slice(0, 300), hash: location.hash, app: NATIVE ? 'android' : 'web', v: '1.18' });
     if (navigator.sendBeacon) navigator.sendBeacon(API + '?r=log', new Blob([body], { type: 'text/plain' }));
     else fetch(API + '?r=log', { method: 'POST', body }).catch(() => {});
   } catch (e) {}
@@ -413,8 +413,8 @@ function needLogin(msg) {
 // ---------- Home ----------
 async function screenHome() {
   const cname = S.city ? S.city.name + (S.city.state ? ', ' + S.city.state : '') : 'Choose city';
-  render('<div class="scr"><div class="home-hd"><div class="row"><div class="brand"><img class="hlogo" src="img/logo.png" alt="">Electrical Market <b>Hub</b></div><span style="flex:1"></span>' +
-    '<button class="leadsimg" data-href="#/leads" aria-label="Business Leads"><img src="img/leads-btn.png" alt="Business Leads"></button></div>' +
+  render('<div class="scr"><div class="home-hd"><div class="row"><div class="brand"><img class="hlogo" src="img/logo.png" alt=""><span class="bt">Electrical Market <b>Hub</b></span></div>' +
+    '<button class="leadsimg" data-href="#/leads" aria-label="Business Leads"><img src="img/leads-btn.png?v=2" alt="Business Leads"></button></div>' +
     '<button class="city" id="city">' + icon('pin') + esc(cname) + ' ▾</button>' +
     '<form class="srch" id="sf">' + icon('search') + '<input id="q" placeholder="Search shops, products, brands..." enterkeyhint="search"></form></div>' +
     '<div class="wrap" id="body">' + loading() + '</div></div>' + bottomNav('Home'));

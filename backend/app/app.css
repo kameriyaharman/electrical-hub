@@ -250,3 +250,9 @@ textarea.inp{min-height:84px;resize:vertical}
 .login .big img{width:100%;height:100%;object-fit:contain}
 .dash-hd .hlogo{width:32px;height:32px;border-radius:8px;background:#fff;object-fit:contain;margin-right:8px;flex:none}
 .dash-hd .brand{display:flex;align-items:center}
+/* header fit (v1.18): logo text shrinks, button never goes off-screen */
+.home-hd .row{gap:8px;min-width:0}
+.home-hd .brand{flex:1 1 auto;min-width:0;white-space:normal;font-size:14px;line-height:1.15}
+.home-hd .brand .bt{min-width:0}
+.leadsimg{flex:0 0 auto;max-width:44%;margin-right:0;border-radius:12px}
+.leadsimg img{height:auto;max-height:38px;width:100%;max-width:150px;object-fit:contain}
