@@ -56,12 +56,12 @@ function page_header($title, $active, $subtitle = '', $actions = '') {
     $f = flash();
     ?><!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= h($title) ?> · <?= h(setting('app_name', APP_NAME)) ?> Admin</title>
+<link rel="icon" href="../assets/site/icon.png"><title><?= h($title) ?> · <?= h(setting('app_name', APP_NAME)) ?> Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/admin.css?v=3">
 </head><body>
 <aside class="side" id="side">
-  <a class="logo" href="index.php"><span class="bolt"><?= icon('bolt') ?></span><span>Electrical Market <b>Hub</b></span></a>
+  <a class="logo" href="index.php"><img class="alogo" src="../app/img/logo.png" alt=""><span>Electrical Market <b>Hub</b></span></a>
   <?php foreach ($nav as $group => $items): ?>
     <div class="grp"><?= $group ?></div>
     <?php foreach ($items as $it): ?>

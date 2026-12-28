@@ -246,3 +246,7 @@ textarea.inp{min-height:84px;resize:vertical}
 .lead .lbtns .btn.sm{flex:1}
 .consent{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:14px;line-height:1.4}
 .consent input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:#F26A0B}
+.login .big{background:#fff;overflow:hidden;width:96px;height:96px;border-radius:24px}
+.login .big img{width:100%;height:100%;object-fit:contain}
+.dash-hd .hlogo{width:32px;height:32px;border-radius:8px;background:#fff;object-fit:contain;margin-right:8px;flex:none}
+.dash-hd .brand{display:flex;align-items:center}

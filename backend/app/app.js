@@ -219,7 +219,7 @@ new MutationObserver(() => { if (BIND_PENDING) return; BIND_PENDING = true; Prom
 // Lightweight remote log (errors + screen changes) so problems on real phones show up in the server logs
 function rlog(type, msg) {
   try {
-    const body = JSON.stringify({ type, msg: String(msg).slice(0, 300), hash: location.hash, app: NATIVE ? 'android' : 'web', v: '1.16' });
+    const body = JSON.stringify({ type, msg: String(msg).slice(0, 300), hash: location.hash, app: NATIVE ? 'android' : 'web', v: '1.17' });
     if (navigator.sendBeacon) navigator.sendBeacon(API + '?r=log', new Blob([body], { type: 'text/plain' }));
     else fetch(API + '?r=log', { method: 'POST', body }).catch(() => {});
   } catch (e) {}
@@ -344,7 +344,7 @@ function screenLogin() {
       '<label class="l">Enter the PIN again</label>' + pinBoxes('p2') +
       '<p class="muted" style="margin:8px 0 0">You will use this PIN to log in. Don\'t share it.</p>' +
       '<button class="btn blk" id="reg" style="margin-top:14px">Create account</button>';
-    render('<div class="login"><div class="top"><div class="big">' + BOLT + '</div><h2>Electrical Market <b>Hub</b></h2><p>Every electrical shop near you — in one app</p></div>' +
+    render('<div class="login"><div class="top"><div class="big"><img src="img/logo.png" alt="Electrical Market Hub"></div><h2>Electrical Market <b>Hub</b></h2><p>Every electrical shop near you — in one app</p></div>' +
       '<div class="box">' + box + '</div><p style="text-align:center;font-size:12px;color:var(--mute);margin:16px"><a href="#/home">Skip for now — browse shops</a></p></div>');
     if (step === 'mobile') {
       const mob = document.getElementById('mob');
